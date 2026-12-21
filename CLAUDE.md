@@ -28,6 +28,11 @@ py tools/devserver.py 8080
 ```
 (Any static server works, e.g. `py -m http.server 8080`, but the browser may then keep stale modules.) Then open `http://localhost:8080`.
 
+### Live site
+The game is published with GitHub Pages from the `main` branch of the public repo `omersimon89/san-gush-dan`:
+**https://omersimon89.github.io/san-gush-dan/** (tests: `/tests/`). To update it, commit and push to `main`; Pages rebuilds in about a minute.
+`.gitignore` keeps the original FBX packs (`assets/models/_src/`), the reference photos and `.claude/` out of the repo; `.nojekyll` serves the files as they are.
+
 ---
 
 ## 2. Project Layout
