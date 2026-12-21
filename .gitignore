@@ -1,0 +1,7 @@
+# The original FBX packs (132 MB): the game loads only the converted .glb files.
+assets/models/_src/
+# Reference photos stay local (they may include photos we can't publish).
+references/*
+!references/README.md
+# Local editor / Claude settings.
+.claude/

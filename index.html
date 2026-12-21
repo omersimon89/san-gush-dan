@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>סאן-גוש-דן</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="vignette" id="vignette"></div>
+    <div class="fade" id="fade"></div>
+    <div class="glitch" id="glitch"></div>
+    <div class="acid" id="acid"></div>
+    <section class="char-panel">
+      <div class="portrait" id="portrait"></div>
+      <div class="char-info">
+        <div class="char-name" id="char-name"></div>
+        <div class="char-tagline" id="char-tagline"></div>
+        <div class="bar health"><div class="fill" id="health-fill"></div></div>
+        <div class="money"><bdi id="money-value">0</bdi> ₪ <span class="money-pop" id="money-pop"></span></div>
+      </div>
+    </section>
+    <section class="crew" id="crew"></section>
+    <div class="typing" id="typing" hidden></div>
+
+    <section class="wanted" id="wanted"></section>
+    <section class="event-panel" id="event" hidden>
+      <div class="ev-head"><span class="ev-name" id="ev-name"></span> <bdi class="ev-left" id="ev-left"></bdi></div>
+      <div class="ev-label" id="ev-label"></div>
+      <div class="bar"><div class="fill" id="ev-fill"></div></div>
+    </section>
+    <canvas class="minimap" id="minimap"></canvas>
+    <section class="objective" id="objective" hidden>
+      <div class="obj-title" id="obj-title"></div>
+      <div class="obj-text" id="obj-text"></div>
+      <bdi class="obj-extra" id="obj-extra"></bdi>
+    </section>
+    <section class="chat" id="chat" hidden></section>
+    <section class="location" id="location"></section>
+
+    <section class="weapon-panel" id="weapon-panel">
+      <div class="weapon-main"><span class="weapon-icon" id="weapon-icon"></span><span class="weapon-name" id="weapon-name"></span><bdi class="weapon-ammo" id="weapon-ammo"></bdi></div>
+      <div class="weapon-strip" id="weapon-strip"></div>
+    </section>
+    <div class="crosshair" id="crosshair" hidden></div>
+
+    <section class="speedo" id="speedo" hidden>
+      <div class="kmh"><bdi id="kmh-value">0</bdi> <span id="kmh-label"></span></div>
+      <div class="bar car-health"><div class="fill" id="car-health-fill"></div></div>
+      <div class="flight" id="flight" hidden></div>
+    </section>
+
+    <section class="bottom">
+      <div class="prompt" id="prompt" hidden></div>
+      <div class="ability" id="ability">
+        <span class="ability-key">E</span>
+        <span class="ability-name" id="ability-name"></span>
+        <div class="bar"><div class="fill" id="ability-fill"></div></div>
+        <bdi class="ability-extra" id="ability-extra"></bdi>
+      </div>
+      <div class="kombina">
+        <span class="kombina-pop" id="kombina-pop"></span>
+        <span class="kombina-label" id="kombina-label"></span>
+        <div class="bar"><div class="fill" id="kombina-fill"></div></div>
+        <bdi class="kombina-points" id="kombina-points"></bdi>
+        <span class="kombina-tier" id="kombina-tier"></span>
+      </div>
+    </section>
+
+    <section class="toasts" id="toasts"></section>
+
+    <section class="help" id="help">
+      <h2 id="help-title"></h2>
+      <dl id="help-list"></dl>
+      <p id="help-hint"></p>
+    </section>
+
+    <section class="banner" id="banner" hidden>
+      <h1 id="banner-title"></h1>
+      <p id="banner-sub"></p>
+    </section>
+
+    <section class="shop" id="shop" hidden></section>
+
+    <section class="pause" id="pause" hidden>
+      <h1 id="pause-title"></h1>
+      <p id="pause-hint"></p>
+    </section>
+
+    <pre class="debug" id="debug" dir="ltr" hidden></pre>
+    <div class="loading" id="loading" hidden></div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+:root {
+  --font: Rubik, Heebo, Assistant, "Segoe UI", Arial, sans-serif;
+  --panel: rgba(18, 22, 30, 0.62);
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --accent: #ffb703;
+  --health: #e63946;
+  --kombina: #2ec4b6;
+  --text: #fbfbf7;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #9fd3f2;
+  font-family: var(--font);
+  color: var(--text);
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  cursor: crosshair;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.bar {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+}
+.bar .fill { height: 100%; width: 0; transition: width 0.2s ease; }
+
+/* Top-right (RTL start): character */
+.char-panel {
+  position: absolute; top: 16px; right: 16px;
+  display: flex; gap: 12px; align-items: center;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  padding: 10px 14px; border-radius: 14px; min-width: 270px;
+  backdrop-filter: blur(4px);
+}
+.portrait {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 30px;
+  background: linear-gradient(135deg, #1d70b8, #2ec4b6);
+  border: 2px solid var(--accent);
+}
+.char-info { flex: 1; }
+/* Cash under the health bar, with a "+150" / "−120" that floats up on every change. */
+.money { position: relative; margin-top: 4px; font-weight: 700; font-size: 15px; color: #9be38a; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.money-pop { position: absolute; inset-inline-start: 100%; top: 0; margin-inline-start: 6px; opacity: 0; white-space: nowrap; direction: ltr; }
+.flight { margin-top: 6px; font-size: 13px; font-weight: 600; color: #e8f1ff; white-space: nowrap; }
+.flight.stall { color: #ff5a4e; animation: star-blink 0.4s infinite alternate; }
+.money-pop.show { animation: money-pop 1.4s ease-out; }
+.money-pop.minus { color: #ff8a80; }
+@keyframes money-pop { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+.char-name { font-weight: 800; font-size: 17px; }
+.char-tagline { font-size: 12px; opacity: 0.8; margin-bottom: 6px; }
+.health .fill { background: linear-gradient(90deg, #ff6b6b, var(--health)); }
+
+/* Top-left: wanted stars */
+.wanted { position: absolute; top: 18px; left: 20px; display: flex; gap: 4px; font-size: 30px; }
+.wanted .star { color: rgba(255, 255, 255, 0.25); transition: color 0.2s, transform 0.2s; }
+.wanted .star.on { color: var(--accent); transform: scale(1.1); }
+.wanted.searching .star.on { animation: star-blink 0.7s steps(2) infinite; }
+@keyframes star-blink { from { opacity: 1; } to { opacity: 0.25; } }
+.prompt.alarm { background: rgba(230, 57, 70, 0.95); color: #fff; animation: rage-pulse 0.35s ease-in-out infinite alternate; }
+
+/* Busted banner */
+.banner {
+  position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); text-align: center;
+  animation: banner-in 0.35s ease-out;
+}
+.banner h1 { margin: 0; font-size: 84px; font-weight: 900; color: #e63946; letter-spacing: 2px; text-shadow: 0 4px 0 #1b1b1b, 0 0 30px rgba(0, 0, 0, 0.6); }
+.banner p { margin: 6px 0 0; font-size: 20px; font-weight: 700; }
+@keyframes banner-in { from { opacity: 0; transform: translate(-50%, -50%) scale(1.4); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+/* Kombina shop */
+.shop {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 92vw);
+  background: rgba(14, 18, 26, 0.92); border: 2px solid var(--kombina); border-radius: 16px; padding: 16px 20px;
+  pointer-events: auto;
+}
+.shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.shop h2 { margin: 0 0 10px; color: var(--kombina); }
+.shop-points { font-weight: 700; }
+.shop ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.shop-item {
+  display: grid; grid-template-columns: 30px 1fr auto; grid-template-areas: "key name status" "key desc status";
+  gap: 0 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06);
+}
+.shop-key { grid-area: key; font-weight: 900; font-size: 20px; text-align: center; background: rgba(255, 255, 255, 0.12); border-radius: 6px; }
+.shop-name { grid-area: name; font-weight: 800; }
+.shop-desc { grid-area: desc; font-size: 13px; opacity: 0.8; }
+.shop-status { grid-area: status; font-weight: 700; font-size: 14px; }
+.shop-item.ok .shop-status { color: var(--kombina); }
+.shop-item.points .shop-status { color: #ff9f9f; }
+.shop-item.tier { opacity: 0.5; }
+.shop-item.owned .shop-status { color: #8bd450; }
+.shop p { margin: 10px 0 0; font-size: 13px; opacity: 0.75; text-align: center; }
+
+/* Top-center: location */
+/* Petah Tikva: the location pill itself is "redacted" (black bar, glitchy, stamped CLASSIFIED). */
+.location.censored {
+  background: #0d0d0d; color: #f2f2f2; border-color: #d62828; letter-spacing: 2px;
+  animation: censor-glitch 2.4s steps(1) infinite;
+}
+.location.censored::after {
+  content: attr(data-stamp); margin-inline-start: 10px; padding: 0 6px; font-size: 12px; color: #d62828;
+  border: 2px solid #d62828; border-radius: 3px; vertical-align: middle;
+}
+@keyframes censor-glitch {
+  0%, 88%, 100% { transform: translateX(-50%); filter: none; }
+  90% { transform: translateX(calc(-50% + 3px)); filter: blur(1.5px); }
+  94% { transform: translateX(calc(-50% - 2px)); filter: blur(0.5px) contrast(1.6); }
+}
+/* Crossing Petah Tikva's boundary: half a second of scanlines, color split and static over the whole screen. */
+.glitch { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.glitch.on {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 5px),
+    linear-gradient(90deg, rgba(255, 0, 60, 0.22), rgba(0, 255, 200, 0.18));
+  animation: zone-glitch 0.6s steps(6) 1;
+}
+@keyframes zone-glitch {
+  0% { opacity: 1; transform: translateX(0); }
+  20% { opacity: 0.9; transform: translateX(-12px) skewX(4deg); }
+  40% { opacity: 1; transform: translateX(9px); filter: invert(1); }
+  60% { opacity: 0.7; transform: translateX(-4px) skewX(-3deg); }
+  100% { opacity: 0; transform: none; }
+}
+/* An acid-rain burn: lime splash at the edges, fading out. */
+.acid { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 140px 40px rgba(150, 255, 40, 0.55); }
+.acid.on { animation: acid-burn 0.9s ease-out 1; }
+@keyframes acid-burn { 0% { opacity: 1; } 100% { opacity: 0; } }
+.location {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  font-size: 20px; font-weight: 700; letter-spacing: 0.5px;
+  background: var(--panel); padding: 6px 18px; border-radius: 999px; border: 1px solid var(--panel-border);
+}
+
+/* Bottom-right: speedometer */
+.speedo {
+  position: absolute; bottom: 22px; right: 22px; min-width: 150px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  padding: 10px 16px; border-radius: 14px; text-align: center;
+}
+.speedo .kmh { font-size: 15px; margin-bottom: 6px; }
+.speedo .kmh bdi { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.car-health .fill { background: #8bd450; }
+.car-health .fill.low { background: #ff7a1a; }
+
+/* Bottom-center: prompt + Kombina meter */
+.bottom {
+  position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.prompt {
+  background: rgba(255, 183, 3, 0.92); color: #1b1b1b; text-shadow: none;
+  font-weight: 800; padding: 6px 16px; border-radius: 10px; font-size: 16px;
+}
+.kombina {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  padding: 8px 14px; border-radius: 12px;
+}
+.kombina .bar { width: 220px; }
+.kombina .fill { background: var(--kombina); }
+.kombina-label { font-weight: 700; }
+.kombina-tier { font-size: 13px; opacity: 0.85; }
+
+/* Toasts under the location pill */
+.toasts {
+  position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.toast {
+  background: rgba(15, 15, 20, 0.78); padding: 8px 16px; border-radius: 10px;
+  font-size: 16px; font-weight: 600; border-inline-start: 4px solid var(--accent);
+  animation: toast-in 0.25s ease;
+}
+.toast.out { opacity: 0; transition: opacity 0.4s; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* Crew strip under the character panel (C cycles) */
+.crew { position: absolute; top: 104px; right: 16px; display: flex; gap: 8px; }
+.crew .member {
+  width: 46px; padding: 4px; border-radius: 10px; text-align: center;
+  background: var(--panel); border: 1px solid var(--panel-border); opacity: 0.6;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.crew .member.active { opacity: 1; border-color: var(--accent); transform: translateY(2px); }
+.crew .member.down { filter: grayscale(1); }
+.crew .member .face { font-size: 22px; line-height: 1.2; }
+.crew .member .bar { height: 5px; }
+.crew .member .fill { background: var(--health); }
+
+/* "X is typing…" during a character switch */
+.typing {
+  position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
+  background: #ffffff; color: #1b1b1b; text-shadow: none; font-size: 22px; font-weight: 700;
+  padding: 12px 22px; border-radius: 22px 22px 4px 22px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.typing::after { content: '…'; display: inline-block; animation: typing-dots 0.9s steps(3) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+@keyframes typing-dots { from { width: 0.3em; } to { width: 1.2em; } }
+
+/* Ability panel (bottom-center) */
+.ability {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  padding: 6px 12px; border-radius: 12px; font-size: 15px;
+}
+.ability-key {
+  font-weight: 800; background: rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 1px 8px;
+}
+.ability-name { font-weight: 700; }
+.ability .bar { width: 120px; }
+.ability .fill { background: #8a8f99; }
+.ability.ready .fill { background: var(--accent); }
+.ability.active { border-color: #00c2e8; box-shadow: 0 0 12px rgba(0, 194, 232, 0.6); }
+.ability.active .fill { background: #00c2e8; }
+.ability-extra { min-width: 36px; font-variant-numeric: tabular-nums; }
+
+.kombina { position: relative; }
+.kombina-points { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 28px; }
+.kombina-pop {
+  position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
+  color: var(--kombina); font-weight: 900; font-size: 20px; opacity: 0;
+}
+.kombina-pop.show { animation: pop-up 1.2s ease-out; }
+@keyframes pop-up { 0% { opacity: 0; transform: translate(-50%, 8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -18px); } }
+
+/* Screen-edge tints: hurt flash, courier stealth, flight rage */
+/* Black fade for walking in and out of buildings (opacity set from JS). */
+.fade { position: absolute; inset: 0; pointer-events: none; background: #000; opacity: 0; }
+.vignette { position: absolute; inset: 0; pointer-events: none; transition: box-shadow 0.4s; }
+.vignette.stealth { box-shadow: inset 0 0 120px 30px rgba(0, 166, 214, 0.45); }
+.vignette.rage { box-shadow: inset 0 0 140px 40px rgba(230, 57, 70, 0.55); animation: rage-pulse 0.6s ease-in-out infinite alternate; }
+.vignette.hurt { box-shadow: inset 0 0 160px 60px rgba(200, 0, 0, 0.6); transition: none; }
+@keyframes rage-pulse { from { opacity: 0.7; } to { opacity: 1; } }
+
+/* Help panel, middle-right */
+.help {
+  position: absolute; top: 170px; right: 16px; width: 300px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  padding: 12px 16px; border-radius: 14px; font-size: 14px;
+  transition: opacity 0.4s, transform 0.4s;
+}
+.help.hidden { opacity: 0; transform: translateX(20px); }
+.help h2 { margin: 0 0 8px; font-size: 17px; color: var(--accent); }
+.help dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.help dt { font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
+.help dd { margin: 0; opacity: 0.9; }
+.help p { margin: 10px 0 0; font-size: 12px; opacity: 0.7; }
+
+.pause {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+  background: rgba(10, 12, 18, 0.55); backdrop-filter: blur(3px);
+}
+.pause h1 { font-size: 64px; margin: 0; }
+.pause p { font-size: 18px; opacity: 0.85; }
+
+.debug {
+  position: absolute; top: 150px; left: 16px; margin: 0;
+  background: rgba(0, 0, 0, 0.7); color: #9effa0; font: 12px/1.45 Consolas, monospace;
+  padding: 8px 10px; border-radius: 8px; text-shadow: none; text-align: left;
+}
+
+.loading {
+  position: absolute; inset: 0; display: grid; place-content: center;
+  font-size: 26px; font-weight: 800; background: #9fd3f2; color: #123f7a; text-shadow: none;
+}
+.loading.error { color: #b00020; font-size: 20px; padding: 0 40px; text-align: center; }
+
+/* Top-left under the stars: the current world event */
+.event-panel {
+  position: absolute; top: 62px; left: 20px; min-width: 190px;
+  background: var(--panel); border: 1px solid var(--panel-border); padding: 8px 12px; border-radius: 12px;
+}
+.event-panel .ev-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 16px; }
+.event-panel .ev-left { font-size: 13px; font-weight: 600; opacity: 0.8; }
+.event-panel .ev-label { font-size: 13px; margin: 4px 0; opacity: 0.9; }
+.event-panel .fill { background: #ff9a5a; }
+.event-panel.yomKippur .fill { background: #f4f4f4; }
+.event-panel.flood .fill { background: #5fc8c0; }
+.event-panel.pastry .fill { background: #ff99c8; }
+
+/* Bottom-left: mini-map (M: big map in the middle of the screen) */
+.minimap {
+  position: absolute; bottom: 22px; left: 22px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); background: #d9c08c;
+}
+.minimap.big {
+  bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 14px; z-index: 5;
+}
+/* Right side under the crew strip: the current mission objective */
+.objective {
+  position: absolute; top: 150px; right: 20px; max-width: 330px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-inline-start: 4px solid #8bd450;
+  padding: 8px 14px; border-radius: 12px;
+}
+.objective .obj-title { font-size: 13px; opacity: 0.75; font-weight: 700; }
+.objective .obj-text { font-size: 17px; font-weight: 800; margin: 2px 0; }
+.objective .obj-extra { font-size: 14px; font-variant-numeric: tabular-nums; opacity: 0.9; }
+.objective.urgent { border-inline-start-color: #e63946; animation: rage-pulse 0.5s ease-in-out infinite alternate; }
+
+/* Phone chat (mission dialogue) */
+.chat {
+  position: absolute; top: 250px; right: 20px; width: 340px;
+  display: flex; flex-direction: column; gap: 6px; padding: 10px;
+  background: rgba(14, 30, 24, 0.72); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.chat-skip { font-size: 11px; opacity: 0.6; text-align: center; }
+.chat-msg { display: flex; gap: 8px; align-items: flex-end; animation: toast-in 0.2s ease; }
+.chat-msg.me { flex-direction: row-reverse; }
+.chat-avatar { font-size: 22px; line-height: 1; }
+.chat-body { max-width: 260px; padding: 6px 10px; border-radius: 12px; background: #ffffff; color: #1b1b1b; text-shadow: none; }
+.chat-msg.me .chat-body { background: #d9fdd3; }
+.chat-name { font-size: 11px; font-weight: 800; color: #1d70b8; }
+.chat-msg.me .chat-name { color: #2a7a3a; }
+.chat-text { font-size: 15px; line-height: 1.35; }
+.chat-msg.typing .chat-text { opacity: 0.6; letter-spacing: 3px; }
+/* Bottom-right on foot: the weapon panel (Q / 1–8), and the crosshair while aiming */
+.weapon-panel {
+  position: absolute; bottom: 22px; right: 22px; min-width: 190px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  padding: 8px 12px; border-radius: 14px;
+}
+.weapon-main { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
+.weapon-icon { font-size: 26px; }
+.weapon-ammo { margin-inline-start: auto; font-variant-numeric: tabular-nums; font-size: 20px; }
+.weapon-ammo.empty { color: #ff6b6b; }
+.weapon-strip { display: flex; gap: 4px; margin-top: 6px; direction: ltr; justify-content: flex-end; }
+.weapon-strip span {
+  font-size: 14px; padding: 1px 4px; border-radius: 6px; opacity: 0.35; background: rgba(255, 255, 255, 0.08);
+}
+.weapon-strip span.owned { opacity: 0.85; }
+.weapon-strip span.current { opacity: 1; background: var(--accent); }
+.weapon-strip span sub { font-size: 9px; margin-inline-start: 1px; }
+.crosshair {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) center / 2px 8px no-repeat,
+    linear-gradient(#fff, #fff) center / 8px 2px no-repeat;
+  border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 50%;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+.crosshair.cool { opacity: 0.45; }

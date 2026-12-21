@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>San Gush Dan — tests</title>
+  <style>
+    body { font: 14px/1.6 Consolas, monospace; background: #111; color: #ddd; padding: 20px; }
+    h1 { font-family: "Segoe UI", sans-serif; }
+    .pass { color: #7f7; } .fail { color: #f66; }
+    #summary { margin-top: 16px; font-size: 18px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Physics &amp; layout tests</h1>
+  <div id="out"></div>
+  <div id="summary"></div>
+  <script type="module">
+    import { Colliders } from '../src/physics/Colliders.js';
+    import { VehicleBody } from '../src/physics/VehicleBody.js';
+    import { CharacterBody } from '../src/physics/CharacterBody.js';
+    import { EventBus } from '../src/core/EventBus.js';
+    import { VEHICLES } from '../src/data/vehicles.js';
+    import { PROTAGONISTS } from '../src/characters/protagonists.js';
+    import { buildMap as buildTlvBlock, locationAt } from '../src/world/mapLayout.js';
+    import { Projectile } from '../src/physics/Projectile.js';
+    import { KnockableProp } from '../src/physics/KnockableProp.js';
+    import { Kombina, KOMBINA } from '../src/systems/Kombina.js';
+    import { KombinaCall, KOMBINA_CALL } from '../src/characters/abilities/KombinaCall.js';
+    import { CourierStealth } from '../src/characters/abilities/CourierStealth.js';
+    import { FlightRage, RAGE } from '../src/characters/abilities/FlightRage.js';
+    import { gameplaySpots } from '../src/data/spots.js';
+    import { phase3Tests } from './phase3Tests.js';
+    import { phase4Tests } from './phase4Tests.js';
+    import { phase5Tests } from './phase5Tests.js';
+import { phase6Tests } from './phase6Tests.js';
+import { phase7Tests } from './phase7Tests.js';
+import { phase8Tests } from './phase8Tests.js';
+import { phase9Tests } from './phase9Tests.js';
+import { phase10Tests } from './phase10Tests.js';
+import { phase11Tests } from './phase11Tests.js';
+import { phase12Tests } from './phase12Tests.js';
+import { phase13Tests } from './phase13Tests.js';
+import { phase14Tests } from './phase14Tests.js';
+import { phase15Tests } from './phase15Tests.js';
+import { phase16Tests } from './phase16Tests.js';
+import { phase17Tests } from './phase17Tests.js';
+import { phase18Tests } from './phase18Tests.js';
+
+    const out = document.getElementById('out');
+    let pass = 0, fail = 0;
+    const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; out.append(d); };
+    const pending = []; // async tests (fetches): the summary waits for them
+    const failed = (name, e) => { fail++; line('fail', '✘ ' + name + ' — ' + e.message); console.error(e); };
+    function test(name, fn) {
+      try {
+        const r = fn();
+        if (r && typeof r.then === 'function') pending.push(r.then(() => { pass++; line('pass', '✔ ' + name); }, (e) => failed(name, e)));
+        else { pass++; line('pass', '✔ ' + name); }
+      } catch (e) { failed(name, e); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg); }
+    const DT = 1 / 60;
+    const steps = (seconds, fn) => { for (let i = 0; i < Math.round(seconds / DT); i++) fn(); };
+    const openWorld = () => { const w = new Colliders(); w.setBounds(-500, 500, -500, 500); return w; };
+    const car = (x = 0, z = 0, angle = 0) => { const b = new VehicleBody(VEHICLES.mazda3, x, z, angle); b.occupied = true; return b; };
+
+    test('resolveCircle pushes a circle out of a box', () => {
+      const w = openWorld();
+      w.addBox({ minX: 0, maxX: 2, minZ: -1, maxZ: 1, height: 3 });
+      const r = w.resolveCircle(-0.2, 0, 0.5);
+      assert(r.hit, 'expected a hit');
+      assert(r.x <= -0.5 + 1e-6, `x should be pushed to -0.5, got ${r.x}`);
+      assert(r.nx < 0, 'normal should point -x');
+    });
+
+    test('boxes lower than your feet are ignored (jumping over a bench)', () => {
+      const w = openWorld();
+      w.addBox({ minX: 0, maxX: 2, minZ: -1, maxZ: 1, height: 0.5 });
+      assert(!w.resolveCircle(1, 0, 0.3, 1.0).hit, 'should pass over');
+      assert(w.resolveCircle(1, 0, 0.3, 0).hit, 'should block at ground level');
+    });
+
+    test('pads give ground height and the highest-priority surface', () => {
+      const w = openWorld();
+      w.addPad({ minX: 0, maxX: 10, minZ: 0, maxZ: 10, y: 0.15, surface: 'sidewalk' });
+      w.addPad({ minX: 2, maxX: 4, minZ: 2, maxZ: 4, y: 0.15, surface: 'grass' });
+      assert(Math.abs(w.groundHeight(1, 1) - 0.15) < 1e-9, 'sidewalk height');
+      assert(w.surfaceAt(3, 3) === 'grass', 'grass wins over sidewalk');
+      assert(w.surfaceAt(20, 0) === 'road' && w.groundHeight(20, 0) === 0, 'road elsewhere');
+    });
+
+    test('world bounds act as walls', () => {
+      const w = new Colliders(); w.setBounds(-10, 10, -10, 10);
+      const r = w.resolveCircle(9.9, 0, 0.5);
+      assert(r.hit && Math.abs(r.x - 9.5) < 1e-9, `expected x=9.5, got ${r.x}`);
+    });
+
+    test('car accelerates straight ahead and respects top speed', () => {
+      const w = openWorld(), b = car();
+      b.throttle = 1;
+      steps(10, () => b.step(DT, w)); // ~300 m: stays inside the 500 m test bounds
+      assert(b.forwardSpeed > 20, `too slow: ${b.forwardSpeed}`);
+      assert(b.forwardSpeed <= b.spec.maxSpeed + 0.01, `over top speed: ${b.forwardSpeed}`);
+      assert(b.x > 100 && Math.abs(b.z) < 1e-6, 'should travel along +x');
+    });
+
+    test('positive steer turns right (clockwise from above)', () => {
+      const w = openWorld(), b = car();
+      b.throttle = 1;
+      steps(1.5, () => b.step(DT, w));
+      b.steer = 1;
+      steps(0.6, () => b.step(DT, w));
+      assert(b.angle > 0.2, `angle should increase, got ${b.angle}`);
+      assert(b.z > 0, 'should drift toward +z');
+    });
+
+    test('handbrake makes the car slide more (drift)', () => {
+      const w = openWorld();
+      const run = (hb) => {
+        const b = car(); b.vx = 20; b.steer = 1; b.handbrake = hb;
+        let maxLat = 0;
+        steps(0.8, () => { b.step(DT, w); maxLat = Math.max(maxLat, Math.abs(b.lateralSpeed)); });
+        return maxLat;
+      };
+      const grip = run(false), drift = run(true);
+      assert(drift > grip * 1.5, `drift lat ${drift.toFixed(2)} vs grip lat ${grip.toFixed(2)}`);
+    });
+
+    test('crashing into a wall stops the car, damages it and emits vehicle:crash', () => {
+      const w = openWorld(), bus = new EventBus();
+      w.addBox({ minX: 30, maxX: 32, minZ: -5, maxZ: 5, height: 10 });
+      let crashes = 0;
+      bus.on('vehicle:crash', () => crashes++);
+      const b = car(); b.vx = 25; b.throttle = 1;
+      steps(3, () => b.step(DT, w, bus));
+      assert(b.x < 30, `went through the wall: x=${b.x}`);
+      assert(b.health < b.spec.maxHealth, 'no damage taken');
+      assert(crashes > 0, 'no crash event');
+    });
+
+    test('a parked (unoccupied) car comes to rest after a shove', () => {
+      const w = openWorld(), b = new VehicleBody(VEHICLES.mazda3);
+      b.vx = 5;
+      steps(1, () => b.step(DT, w));
+      assert(Math.hypot(b.vx, b.vz) < 0.01, 'should stop');
+    });
+
+    test('a destroyed car does not accelerate', () => {
+      const w = openWorld(), b = car();
+      b.health = 0; b.throttle = 1;
+      steps(2, () => b.step(DT, w));
+      assert(Math.abs(b.forwardSpeed) < 0.01, 'dead cars stay dead');
+    });
+
+    test('character walks, steps up a curb, and is stopped by a wall', () => {
+      const w = openWorld();
+      w.addPad({ minX: 5, maxX: 100, minZ: -10, maxZ: 10, y: 0.15, surface: 'sidewalk' });
+      w.addBox({ minX: 20, maxX: 22, minZ: -10, maxZ: 10, height: 5 });
+      const c = new CharacterBody(PROTAGONISTS.avi.move);
+      steps(6, () => c.step(DT, { x: 1, z: 0 }, false, false, w));
+      assert(c.x <= 20 - c.radius + 1e-6 && c.x > 18, `x=${c.x}`);
+      assert(Math.abs(c.y - 0.15) < 1e-6, `should stand on the curb, y=${c.y}`);
+    });
+
+    test('jump goes up and lands', () => {
+      const w = openWorld(), c = new CharacterBody(PROTAGONISTS.avi.move);
+      let maxY = 0;
+      c.step(DT, { x: 0, z: 0 }, false, true, w);
+      steps(2, () => { c.step(DT, { x: 0, z: 0 }, false, false, w); maxY = Math.max(maxY, c.y); });
+      assert(maxY > 0.8, `jump too low: ${maxY}`);
+      assert(c.grounded && c.y === 0, 'should land');
+    });
+
+    test('layout is deterministic for a seed', () => {
+      const a = buildTlvBlock(38), b = buildTlvBlock(38);
+      assert(a.buildings.length === b.buildings.length && a.buildings.length > 40, `buildings: ${a.buildings.length}`);
+      assert(JSON.stringify(a.buildings[5]) === JSON.stringify(b.buildings[5]), 'same building');
+    });
+
+    test('spawn points are clear of colliders', () => {
+      const L = buildTlvBlock(), w = new Colliders();
+      L.colliders.forEach((c) => w.addBox(c));
+      for (const [id, sp] of Object.entries(L.spawns.crew)) assert(!w.resolveCircle(sp.x, sp.z, 0.35).hit, `${id} spawn blocked`);
+      for (const v of L.spawns.vehicles) {
+        const b = new VehicleBody(VEHICLES[v.type], v.x, v.z, v.angle);
+        for (const c of b.circles()) assert(!w.resolveCircle(c.x, c.z, c.r).hit, 'vehicle spawn blocked');
+      }
+    });
+
+    test('every road is drivable along both lanes (only end barriers block it)', () => {
+      const L = buildTlvBlock();
+      for (const r of L.roads) for (const side of [-1, 1]) {
+        const c = r.c + side * (r.lane ?? 3);
+        for (let s = r.min + 4; s <= r.max - 4; s += 1) {
+          const x = r.axis === 'z' ? c : s, z = r.axis === 'z' ? s : c;
+          // A sunken road (the Ayalon) passes under bridge railings (boxes with a base); every road passes under a high deck.
+          const hit = L.colliders.find((c) => c.tag !== 'barrier' && c.height > 0.05 && !(c.base !== undefined && (r.bridges || c.tag === 'bridgeDeck')) && x >= c.minX - 1 && x <= c.maxX + 1 && z >= c.minZ - 1 && z <= c.maxZ + 1);
+          assert(!hit, `${r.key} blocked at (${x}, ${z}) by ${hit?.tag}`);
+        }
+      }
+    });
+
+    test('locationAt names the café, a street and the park', () => {
+      const L = buildTlvBlock();
+      const sp = L.spawns.crew.avi;
+      assert(locationAt(L, sp.x, sp.z).key === 'cafe', 'Avi should start at the café');
+      assert(locationAt(L, 0, -60).key === 'dizengoff', 'Dizengoff road');
+      const park = L.areas.find((a) => a.key === 'meirPark');
+      assert(locationAt(L, (park.minX + park.maxX) / 2, (park.minZ + park.maxZ) / 2).key === 'meirPark', 'park');
+    });
+
+    // ---- Phase 2 ----
+    const fakeCtx = (player, extra = {}) => {
+      const toasts = [];
+      return { toasts, ctx: { player, kombina: new Kombina(), crew: { chairs: 3 }, aimYaw: 0, sprinting: false,
+        toast: (s) => toasts.push(s), spawnRoadworks: () => {}, throwChair: () => {}, ...extra } };
+    };
+    const fakePlayer = (move = PROTAGONISTS.daniel.move) => ({ body: new CharacterBody(move), vehicle: null, stealth: false, rage: 0, speedMul: 1 });
+
+    test('removeBox takes a box out of collisions; hasBox tracks it', () => {
+      const w = openWorld();
+      const b = w.addBox({ minX: 0, maxX: 2, minZ: -1, maxZ: 1, height: 3 });
+      assert(w.hasBox(b) && w.resolveCircle(1, 0, 0.3).hit, 'box should block');
+      w.removeBox(b);
+      assert(!w.hasBox(b) && !w.resolveCircle(1, 0, 0.3).hit, 'box should be gone');
+    });
+
+    test('a thrown chair flies forward in an arc, bounces off a wall and comes to rest', () => {
+      const w = openWorld();
+      w.addBox({ minX: 12, maxX: 14, minZ: -5, maxZ: 5, height: 10 });
+      const p = new Projectile(0, 1.6, 0, 17, 4.5, 0);
+      let maxY = 0, maxX = 0;
+      steps(6, () => { p.step(DT, w); maxY = Math.max(maxY, p.y); maxX = Math.max(maxX, p.x); });
+      assert(maxY > 2, `no arc: ${maxY}`);
+      assert(maxX < 12 && p.bounces > 0, `went through the wall: ${maxX}`);
+      assert(p.resting && !p.dangerous, 'should be resting');
+    });
+
+    test('a kicked cone slides, tips over and stops', () => {
+      const w = openWorld(), c = new KnockableProp(0, 0, 0);
+      c.kick(15, 0);
+      steps(4, () => c.step(DT, w));
+      assert(c.x > 1, `cone didn't move: ${c.x}`);
+      assert(c.knocked && c.resting, 'cone should be knocked down and resting');
+    });
+
+    test('Kombina: earn caps at max, spend refuses when short, tiers use lifetime', () => {
+      const bus = new EventBus(), k = new Kombina(bus);
+      let tierEvents = 0; bus.on('kombina:tier', () => tierEvents++);
+      k.earn(200);
+      assert(k.points === KOMBINA.max, `points ${k.points}`);
+      assert(k.tier === 1 && tierEvents === 1, `tier ${k.tier}`);
+      assert(k.spend(30) && k.points === KOMBINA.max - 30, 'spend');
+      assert(!k.spend(1000) && k.points === KOMBINA.max - 30, 'overspend refused');
+    });
+
+    test('Kombina Call costs Kombina, spawns roadworks behind and has a cooldown', () => {
+      const spawned = [];
+      const { ctx } = fakeCtx(fakePlayer(PROTAGONISTS.avi.move), { spawnRoadworks: (x, z, h) => spawned.push({ x, z, h }) });
+      const a = new KombinaCall(), k0 = ctx.kombina.points;
+      assert(a.trigger(ctx), 'first call should work');
+      assert(ctx.kombina.points === k0 - KOMBINA_CALL.cost, 'cost not paid');
+      assert(spawned.length === 1 && spawned[0].x < 0, 'roadworks should be behind (facing +x)');
+      assert(!a.trigger(ctx), 'cooldown should block a second call');
+    });
+
+    test('Courier Stealth breaks when Daniel sprints on foot, not on the bike', () => {
+      const p = fakePlayer(), { ctx } = fakeCtx(p);
+      const s = new CourierStealth();
+      s.trigger(ctx);
+      assert(p.stealth, 'stealth on');
+      p.body.speed = 7; ctx.sprinting = true; p.vehicle = { spec: {} };
+      s.update(DT, ctx);
+      assert(p.stealth, 'riding keeps the cover');
+      p.vehicle = null;
+      s.update(DT, ctx);
+      assert(!p.stealth && s.cooldown > 0, 'sprinting on foot should break it');
+    });
+
+    test('Flight Rage: throws use chairs; full rage gives free volleys and speed', () => {
+      const p = fakePlayer(PROTAGONISTS.hezi.move);
+      let thrown = 0;
+      const { ctx } = fakeCtx(p, { throwChair: () => thrown++ });
+      const r = new FlightRage();
+      assert(r.trigger(ctx) && ctx.crew.chairs === 2 && thrown === 1, 'normal throw');
+      p.rage = 100; r.update(DT, ctx);
+      assert(r.rageActive && p.speedMul > 1, 'rage should start');
+      steps(1, () => r.update(DT, ctx));
+      r.trigger(ctx);
+      assert(thrown === 1 + RAGE.volley && ctx.crew.chairs === 2, `volley should be free: thrown ${thrown}`);
+      steps(RAGE.duration, () => r.update(DT, ctx));
+      assert(!r.rageActive && p.speedMul === 1, 'rage should end');
+    });
+
+    test('e-bike keeps full speed on the sidewalk; the Mazda does not', () => {
+      const w = openWorld();
+      w.addPad({ minX: -500, maxX: 500, minZ: -500, maxZ: 500, y: 0, surface: 'sidewalk' });
+      const top = (spec) => { const b = new VehicleBody(spec); b.occupied = true; b.throttle = 1; steps(8, () => b.step(DT, w)); return b.forwardSpeed / spec.maxSpeed; };
+      assert(top(VEHICLES.ebike) > 0.97, 'bike slowed on sidewalk');
+      assert(top(VEHICLES.mazda3) < 0.9, 'car should be slowed on sidewalk');
+    });
+
+    test('gameplay spots: pickups, guard post and drone paths are clear', () => {
+      const L = buildTlvBlock(), w = new Colliders();
+      L.colliders.forEach((c) => w.addBox(c));
+      const S = gameplaySpots(L);
+      for (const p of S.pickups) assert(!w.resolveCircle(p.x, p.z, 0.3).hit, `${p.type} pickup at (${p.x}, ${p.z}) is inside a collider`);
+      assert(!w.resolveCircle(S.guard.post.x, S.guard.post.z, 0.4).hit, 'guard post blocked');
+      assert(!w.resolveCircle(S.guard.aside.x, S.guard.aside.z, 0.4).hit, 'guard aside spot blocked');
+      assert(S.drones.length >= 2, 'drones');
+    });
+
+    phase3Tests(test, assert);
+    phase4Tests(test, assert);
+    phase5Tests(test, assert);
+phase6Tests(test, assert);
+phase7Tests(test, assert);
+phase8Tests(test, assert);
+phase9Tests(test, assert);
+phase10Tests(test, assert);
+phase11Tests(test, assert);
+phase12Tests(test, assert);
+phase13Tests(test, assert);
+phase14Tests(test, assert);
+phase15Tests(test, assert);
+phase16Tests(test, assert);
+phase17Tests(test, assert);
+phase18Tests(test, assert);
+
+    await Promise.all(pending);
+    document.getElementById('summary').innerHTML =
+      `<span class="${fail ? 'fail' : 'pass'}">${pass} passed, ${fail} failed</span>`;
+    document.title = `${fail ? '✘' : '✔'} ${pass}/${pass + fail} — San Gush Dan tests`;
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample a palette from a reference photo</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 24px; background: #1d1f22; color: #e8e8e8; }
+  img { max-width: 420px; max-height: 300px; display: block; margin: 12px 0; border-radius: 6px; }
+  .sw { display: inline-block; width: 70px; height: 46px; margin: 4px; border-radius: 4px; font-size: 11px; color: #000; padding: 3px; box-sizing: border-box; }
+  pre { background: #111; padding: 12px; border-radius: 6px; user-select: all; }
+  select, input, button { font: inherit; margin-right: 8px; }
+</style>
+</head>
+<body>
+<h2>Reference photo → surface palette</h2>
+<p>Pick a photo (e.g. from <code>references/textures/</code>) and the surface it shows. Copy the result into that surface's
+<code>palette</code> in <code>src/data/surfaces.js</code>, and its path into <code>PALETTE_SOURCES</code>. Nothing is uploaded: the photo is read in this page only.</p>
+<select id="surface"></select>
+<input type="file" id="file" accept="image/*">
+<div id="preview"></div>
+<div id="swatches"></div>
+<pre id="out">—</pre>
+<script type="module">
+  import { SURFACES } from '../src/data/surfaces.js';
+  import { dominantColors, paletteFor, toHex } from './paletteSample.js';
+  const sel = document.getElementById('surface');
+  for (const [k, s] of Object.entries(SURFACES)) if (s.palette) sel.add(new Option(k, k));
+  const file = document.getElementById('file');
+  let last = null;
+  const run = () => {
+    if (!last) return;
+    const S = 160, c = document.createElement('canvas'), r = Math.min(1, S / Math.max(last.width, last.height));
+    c.width = Math.max(1, Math.round(last.width * r)); c.height = Math.max(1, Math.round(last.height * r));
+    const g = c.getContext('2d'); g.drawImage(last, 0, 0, c.width, c.height);
+    const clusters = dominantColors(g.getImageData(0, 0, c.width, c.height).data, 6, 1);
+    const pal = paletteFor(clusters, SURFACES[sel.value].palette);
+    document.getElementById('swatches').innerHTML = clusters.map((k) => `<span class="sw" style="background:${toHex(k.color)}">${(k.share * 100) | 0}%</span>`).join('');
+    document.getElementById('out').textContent = `${sel.value}: palette: ${JSON.stringify(pal, null, 1).replace(/\n\s*/g, ' ')}\nPALETTE_SOURCES.${sel.value} = 'references/textures/${file.files[0]?.name ?? ''}'`;
+  };
+  file.onchange = () => {
+    const f = file.files[0]; if (!f) return;
+    const img = new Image(); img.onload = () => { last = img; document.getElementById('preview').replaceChildren(img); run(); };
+    img.src = URL.createObjectURL(f);
+  };
+  sel.onchange = run;
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>San Gush Dan — convert FBX models to GLB</title>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
+  <style>body { font: 14px monospace; background: #111; color: #ddd; padding: 16px; } button { font-size: 16px; }</style>
+</head>
+<body>
+  <h1>FBX → GLB</h1>
+  <p>Sources in <code>assets/models/_src/{cars,people}/</code>; output in <code>assets/models/{cars,people}/</code>. Needs <code>py tools/devserver.py</code>.</p>
+  <button id="go">Convert</button>
+  <pre id="log"></pre>
+  <script type="module">
+    import { convertAll } from './convert-models.js';
+    document.getElementById('go').onclick = () => convertAll().catch((e) => { document.getElementById('log').textContent += '✘ ' + e.stack; });
+  </script>
+</body>
+</html>
