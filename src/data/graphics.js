@@ -11,6 +11,7 @@
 export const GRAPHICS = {
   storageKey: 'sgd.quality',
   defaultQuality: 'medium',
+  phoneQuality: 'low', // the default on phones and tablets
   levels: /** @type {const} */ (['low', 'medium', 'high']),
   /** @type {Record<string, QualityLevel>} pixelRatio is a cap (never above the screen's own); it is the most expensive knob. */
   quality: {
@@ -38,13 +39,13 @@ export const GRAPHICS = {
   dusk: { sunset: 1, rain: 0.55, toxic: 0.8, windows: 1.25, lamps: 3.2, lampsNoon: 0.25, headlights: 2.4, headlightsNoon: 0.5 },
 };
 
-/** The saved quality level (or the default). */
+/** The saved quality level (or this device's default). */
 export function loadQuality() {
   try {
     const q = localStorage.getItem(GRAPHICS.storageKey);
     if (q && q in GRAPHICS.quality) return q;
   } catch { /* storage blocked */ }
-  return GRAPHICS.defaultQuality;
+  return globalThis.matchMedia?.('(pointer: coarse)').matches ? GRAPHICS.phoneQuality : GRAPHICS.defaultQuality;
 }
 
 /** @param {string} q */

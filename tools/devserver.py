@@ -16,6 +16,8 @@ GLB_PATH = re.compile(r"^/assets/models/(cars|people)/[A-Za-z0-9_\-]+\.glb$")
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"  # keep-alive: ~270 files a page, one connection each was slow
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("Expires", "0")
@@ -38,6 +40,7 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         with open(target, "wb") as f:
             f.write(data)
         self.send_response(201)
+        self.send_header("Content-Length", "5")
         self.end_headers()
         self.wfile.write(b"saved")
 
@@ -46,6 +49,7 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
     handler = functools.partial(NoCacheHandler, directory=ROOT)
     http.server.ThreadingHTTPServer.allow_reuse_address = True
+    http.server.ThreadingHTTPServer.request_queue_size = 128  # the page asks for ~200 modules at once
     # Listen on every address (localhost over IPv4 and IPv6); PUT is still refused unless it comes from this machine.
     with http.server.ThreadingHTTPServer(("", port), handler) as httpd:
         print(f"Serving {ROOT} at http://localhost:{port} (no cache)")

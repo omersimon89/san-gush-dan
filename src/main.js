@@ -1,4 +1,5 @@
 // @ts-check
+import { startServiceWorker } from './ui/appShell.js';
 import { Hud } from './ui/Hud.js';
 import { HE } from './ui/strings.he.js';
 
@@ -18,6 +19,7 @@ try {
   const game = new Game(canvas, hud);
   hud.setLoading(null);
   game.start();
+  startServiceWorker();
   if (['localhost', '127.0.0.1'].includes(location.hostname)) /** @type {any} */ (window).__game = game;
 } catch (err) {
   console.error(err);

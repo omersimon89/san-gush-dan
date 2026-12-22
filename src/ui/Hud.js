@@ -1,5 +1,6 @@
 // @ts-check
 import { HE } from './strings.he.js';
+import { hintText } from './controlHints.js';
 
 /**
  * HTML/CSS overlay on top of the WebGL canvas (RTL Hebrew).
@@ -8,6 +9,9 @@ import { HE } from './strings.he.js';
 export class Hud {
   /** @param {HTMLElement} root */
   constructor(root) {
+    this.root = root;
+    /** @type {'keys'|'pad'|'touch'} the device whose buttons the hints name */ this.mode = 'keys';
+    this.hasPrompt = false;
     const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (root.querySelector('#' + id));
     this.el = {
       portrait: $('portrait'), name: $('char-name'), tagline: $('char-tagline'), health: $('health-fill'),
@@ -28,20 +32,35 @@ export class Hud {
     $('kmh-label').textContent = HE.hud.kmh;
     $('kombina-label').textContent = HE.hud.kombina;
     $('help-title').textContent = HE.help.title;
-    $('help-hint').textContent = `${HE.help.hint} · ${HE.hud.mouseHint}`;
     $('pause-title').textContent = HE.hud.paused;
     $('pause-hint').textContent = HE.hud.pausedHint;
-    const list = $('help-list');
-    for (const [key, desc] of HE.help.controls) {
-      const dt = document.createElement('dt'); dt.textContent = key;
-      const dd = document.createElement('dd'); dd.textContent = desc;
-      list.append(dt, dd);
-    }
+    this.#fillHelp();
     this.el.wanted.replaceChildren(...Array.from({ length: 5 }, () => {
       const s = document.createElement('span'); s.className = 'star'; s.textContent = '★'; return s;
     }));
     /** @type {Map<string, unknown>} */ this.cache = new Map();
-    this.helpTimer = setTimeout(() => this.setHelp(false), 15000);
+    this.helpTimer = 0;
+  }
+
+  /** Name the right buttons and pick the layout. @param {'keys'|'pad'|'touch'} mode @param {boolean} compact small panels (phones) */
+  setControls(mode, compact) {
+    this.mode = mode;
+    this.root.dataset.mode = mode;
+    this.root.classList.toggle('compact', compact);
+    this.cache.delete('prompt');
+    /** @type {HTMLElement} */ (this.root.querySelector('.ability-key')).textContent = hintText('E — ', mode).split(' ')[0];
+    /** @type {HTMLElement} */ (document.getElementById('pause-hint')).textContent = mode === 'keys' ? HE.hud.pausedHint : HE.controls.menuHint[mode].split(' · ').slice(0, mode === 'pad' ? 3 : 0).join(' · ');
+    this.#fillHelp();
+  }
+
+  #fillHelp() {
+    const list = /** @type {HTMLElement} */ (document.getElementById('help-list')), hint = /** @type {HTMLElement} */ (document.getElementById('help-hint'));
+    list.replaceChildren(...(this.mode === 'keys' ? HE.help.controls : HE.controls.help[this.mode]).flatMap(([key, desc]) => {
+      const dt = document.createElement('dt'); dt.textContent = key;
+      const dd = document.createElement('dd'); dd.textContent = desc;
+      return [dt, dd];
+    }));
+    hint.textContent = this.mode === 'keys' ? `${HE.help.hint} · ${HE.hud.mouseHint}` : HE.controls.helpHint[this.mode];
   }
 
   /** @param {string} key @param {unknown} value @param {(v: any) => void} apply */
@@ -55,6 +74,7 @@ export class Hud {
   setLoading(text) {
     this.el.loading.hidden = !text;
     if (text) this.el.loading.textContent = text;
+    else this.helpTimer = window.setTimeout(() => this.setHelp(false), 15000); // counted from when you can see it
   }
 
   /** @param {string} text */
@@ -73,7 +93,7 @@ export class Hud {
     this.#set('health', Math.round(vm.health * 100), (v) => (e.health.style.width = v + '%'));
     this.#set('location', vm.location, (v) => (e.location.textContent = v));
     this.#set('censored', vm.censored, (v) => { e.location.classList.toggle('censored', !!v); e.location.dataset.stamp = HE.world.classified; });
-    this.#set('prompt', vm.prompt, (v) => { e.prompt.textContent = v; e.prompt.hidden = !v; });
+    this.#set('prompt', vm.prompt, (v) => { e.prompt.textContent = hintText(v, this.mode).replace(/<\/?bdi>/g, ''); e.prompt.hidden = !v; this.hasPrompt = !!v; });
     this.#set('speedoOn', !!vm.vehicle, (v) => (e.speedo.hidden = !v));
     if (vm.vehicle) {
       this.#set('kmh', vm.vehicle.kmh, (v) => (e.kmh.textContent = String(v)));
@@ -102,7 +122,7 @@ export class Hud {
     this.#set('objOn', !!(ob && ob.text), (v) => (e.objective.hidden = !v));
     if (ob && ob.text) {
       this.#set('objTitle', ob.title, (v) => (e.objTitle.textContent = v));
-      this.#set('objText', ob.text, (v) => (e.objText.textContent = v));
+      this.#set('objText', ob.text, (v) => (e.objText.textContent = hintText(v, this.mode)));
       this.#set('objExtra', ob.extra, (v) => (e.objExtra.textContent = v));
       this.#set('objUrgent', !!ob.urgent, (v) => e.objective.classList.toggle('urgent', v));
     }
@@ -205,7 +225,7 @@ export class Hud {
   toast(text, ms = 2800) {
     const d = document.createElement('div');
     d.className = 'toast';
-    d.textContent = text.replace(/<\/?bdi>/g, ''); // some strings mark numbers with <bdi>; toasts are plain text
+    d.textContent = hintText(text, this.mode).replace(/<\/?bdi>/g, ''); // some strings mark numbers with <bdi>; toasts are plain text
     this.el.toasts.prepend(d);
     while (this.el.toasts.children.length > 3) this.el.toasts.lastElementChild?.remove();
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms);

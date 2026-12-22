@@ -54,6 +54,7 @@ export class Minimap {
     this.canvas = canvas;
     this.layout = layout;
     this.big = false;
+    this.small = CONFIG.size; // the corner map's size (smaller on phones)
     this.base = this.#prerender(layout);
     this.censored = layout.petahTikva ? this.#censoredLayer(layout.petahTikva) : null;
     this.marks = landmarkIcons(layout);
@@ -67,14 +68,17 @@ export class Minimap {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const B = this.layout.bounds;
     const ratio = (B.maxX - B.minX) / (B.maxZ - B.minZ);
-    const h = this.big ? Math.min(window.innerHeight * 0.9, window.innerWidth * 0.86 / ratio) : CONFIG.size;
-    const w = this.big ? h * ratio : CONFIG.size;
+    const h = this.big ? Math.min(window.innerHeight * 0.9, window.innerWidth * 0.86 / ratio) : this.small;
+    const w = this.big ? h * ratio : this.small;
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.canvas.classList.toggle('big', this.big);
   }
+
+  /** @param {number} px corner size; 0 = the normal one */
+  setSize(px) { this.small = px || CONFIG.size; this.resize(); }
 
   toggle() { this.big = !this.big; this.resize(); }
 

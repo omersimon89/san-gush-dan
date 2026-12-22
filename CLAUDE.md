@@ -31,6 +31,7 @@ py tools/devserver.py 8080
 ### Live site
 The game is published with GitHub Pages from the `main` branch of the public repo `omersimon89/san-gush-dan`:
 **https://omersimon89.github.io/san-gush-dan/** (tests: `/tests/`). To update it, commit and push to `main`; Pages rebuilds in about a minute.
+Phones play it there too, and it installs as an app (pause menu → "להתקין כאפליקציה"); both need the HTTPS site.
 `.gitignore` keeps the original FBX packs (`assets/models/_src/`), the reference photos and `.claude/` out of the repo; `.nojekyll` serves the files as they are.
 
 ---
@@ -39,7 +40,10 @@ The game is published with GitHub Pages from the `main` branch of the public rep
 
 ```
 /index.html               importmap (three), WebGL canvas, HUD overlay markup, loads src/main.js
+/manifest.webmanifest     The installable app: name, icons, screenshots, full screen, landscape (every path relative: the site lives under /san-gush-dan/)
+/sw.js                    Service worker (offline play): own code network-first, assets saved-first + refreshed, Three.js saved for good. Bump CACHE to drop old copies
 /styles/main.css          HUD, dialogue, help, pause, debug; RTL rules; fonts
+/styles/touch.css         On-screen controls, the compact phone HUD (#hud.compact), portrait hint, safe areas
 /src/
   main.js                 Loads the imported models, then bootstraps Game
   core/
@@ -50,7 +54,10 @@ The game is published with GitHub Pages from the `main` branch of the public rep
     worldSetup.js         Builds layout, colliders, water, world meshes, road graph, spots
     Save.js               localStorage save: Kombina, unlocks, finished missions, active crew, mute + `game.saveables` (wallet, stores, safehouses) under `extra`
     gameEvents.js         Bus reactions: crimes → wanted, rage, rewards, toasts, unlock effects
-    Input.js              Keyboard (+ pointer-lock mouse) state; bindings use KeyboardEvent.code
+    Input.js              Keyboard (+ pointer-lock mouse) state; bindings use KeyboardEvent.code; other devices inject actions (setSource / press / look); `mode` = device used last
+    PadReader.js          PURE: gamepad snapshot + context (foot / vehicle / plane / menu) → actions, analog axes, camera; dead zone, menu repeat, Sony's raw order
+    Controls.js           Polls the controller, owns the touch controls, switches hints / layout by device, rumble, pauses when the pad drops
+    menus.js              Shop overlay + pause menu input (1–9, ↑ / ↓ + Enter, pad, tap)
     EventBus.js           Tiny pub/sub; systems talk through it, never import each other
     math.js               clamp, approach, lerp, angle helpers (pure)
     Random.js             Seeded RNG + hash (reproducible world generation)
@@ -229,6 +236,7 @@ The game is published with GitHub Pages from the `main` branch of the public rep
     cableShuttle.js       PURE: the two-cabin jig-back shuttle (rest / move, eased speed profile, cabins always opposite, auto-departure)
     Airside.js            Ben Gurion's restricted aircraft zone → ★5 at once (not while flying); enter toasts for the bases and the sled run
   data/
+    controls.js           PAD (dead zone, camera speed, rumble), PAD_MAP per context, TOUCH sizes, TOUCH_BUTTONS, TOUCH_TAPS
     vehicles.js           Vehicle specs (tunable numbers live here); a spec with a `design` takes length / width / height / wheel size from it
     vehicleDesigns.js     DESIGNS (each body's proportions: wheelbase, ground clearance, belt / hood / roof lines, glass, light and grille styles),
                           LIVERY colors, TRAFFIC_MIX (spec → weight) + pickTraffic
@@ -247,6 +255,11 @@ The game is published with GitHub Pages from the `main` branch of the public rep
     houses.js             HOUSES (each safehouse room: door, owner, style) + FURNITURE (sizes, perks)
   ui/
     Hud.js                Health, crew strip, ability panel, Kombina, speedometer, prompts, toasts, vignettes
+    TouchControls.js      Floating stick (left), camera drag (right), context buttons, HUD pieces that are buttons, the "turn the phone" hint
+    PauseMenu.js          Pause buttons: resume, controls, sound, graphics, full screen, install, new game
+    appShell.js           Service worker start, install prompt (and where iPhone hides it), full screen + landscape lock
+    controlHints.js       PURE: rewrites "F — …" hints for the controller (△ — …) or touch (the prompt is the button)
+    strings.controls.he.js  Controller / touch help, menu, install text (HE.controls)
     viewModel.js          Game state → plain object the Hud renders
     Shop.js               Kombina shop overlay (K; pauses the game; 1–6 buys)
     strings.he.js         Player-facing text (Hebrew)
@@ -277,6 +290,7 @@ The game is published with GitHub Pages from the `main` branch of the public rep
 /tests/phase12Tests.js    Building styles per region (deterministic, varied, penthouses inside), street details off the roads, quality / dusk settings
 /tests/phase13Tests.js    Road lines on the asphalt, guardrails beside (not on) the hill highways with the overlook gap, talus off roads / water, crater props on the ground, no kinks across hill roads
 /tests/phase14Tests.js    Expanded bounds, the new towns / POIs (names, teleports, landmarks, location names), Route 90 Dead Sea → Hermon and Tel Aviv → Be'er Sheva on the road graph, nature off roads / spawns / landmarks, small hills never under a road
+/tests/phase19Tests.js    Controller mapping per context, dead zone, menu repeat, raw Sony order, injected input, hints per device, the app manifest + pictures
 /tests/phase18Tests.js    The Hermon cable car: stations by the lodge and the peak (not buried), pylons on the ground, cabins clear of the slope, off roads / other colliders, the shuttle ride + arrival, teleports, icon, text
 /tests/phase17Tests.js    Elevation hierarchy (Hermon above the tallest tower; Carmel / Jerusalem in the tall towers' range), the raised cities (streets, houses, wall, shrine
                           on the plateaus; climbs from sea level to the top; the foot roads stay low), road grades (climbs ≤ 0.31), the Bahá'í Gardens' terraces + stair + shrine, Hebron Road + the Western Wall + plaza, map icons / labels
@@ -286,6 +300,7 @@ The game is published with GitHub Pages from the `main` branch of the public rep
 /tools/devserver.py       No-cache static dev server (also accepts PUT of .glb under assets/models/ from localhost, for the converter)
 /tools/convert-models.*   One-time FBX → GLB converter page (open /tools/convert-models.html, press Convert)
 /tools/sample-palette.html  Reference photo → surface palette (k-means in tools/paletteSample.js, pure); nothing is uploaded
+/assets/icons/            App icon (icon.svg = the source; PNGs drawn from it) and the install screenshots
 /assets/textures/         Optional local texture overrides the game loads (manifest.json lists them; README.md)
 /references/              Reference photos the game never loads: textures/ (surface close-ups), places/ (streets, hills, landmarks); README.md
 ```
@@ -501,6 +516,22 @@ Each keeps their own position, health, vehicle and cooldowns while inactive. Swi
 | G (debug on) | Every weapon, full ammo, full chair stash | same |
 | Y (debug on) | Start the next world event (Pastry Queue → Rain Flood → Yom Kippur) | same |
 
+### 5.3b Controller and phone
+The last device used decides the hints, the help list and the layout (`input.mode`). New player text that names a key keeps the "F — …" form, so `hintText` can rewrite it.
+
+| Controller (PlayStation names; any standard pad works) | On foot | Driving | Flying |
+|---|---|---|---|
+| Left / right stick | Walk (L3 = run) / camera | Steer / camera | Bank + pitch (pull back = climb) / camera |
+| ✕ · △ · ○ · □ | Jump · interact · ability · throw a chair | Handbrake · exit · ability | Brake · exit |
+| R2 / L2 | Fire / aim | Gas / brake (analog) | Throttle |
+| R1 / L1 | Next / previous weapon | R1 handbrake | R1 brake |
+| D-pad ↑ ↓ → ← | Switch character · Kombina shop · tow · skip dialogue | same | same |
+| Touchpad or Create · Options | Big map · pause menu | same | same |
+
+**Touch:** drag on the left = stick (drag far = run), drag on the right = camera (the fire button also aims while dragged), context buttons under the
+right thumb, ✋ or the yellow prompt = F. Tapping the crew strip switches, the mini-map opens the map, the weapon panel is the next weapon, the Kombina meter
+opens the shop, the chat skips. Phones start on `low` graphics. △ / ✋ never fire a weapon (F on the keyboard still does).
+
 ### 5.4 Vehicles
 | Vehicle | Notes |
 |---|---|
@@ -659,6 +690,9 @@ HUD placement (RTL): top-right portrait + health; top-left wanted stars; bottom-
     the random stream with the old roads and the old 30 m ridge (`HAIFA_CLIMB.legacy`), then places only what fits the new ground. The checkpoint moved
     onto the climb, the RZR to the rest-stop plaza, and Caesarea's golf below דרך הים. Grove trees skip roads. TerrainMesh honors a shape's `cell`.
     Accepted: the map is compact, so the faces are steep (cuts and embankments beside the climbs; the gardens' stair is ~2 m per meter).
+
+- **Phase 13 — Controller, phone, app** *(done — 136/136 tests)*: PlayStation controller (analog driving, rumble, every menu), touch controls with a
+  compact phone HUD, a pause menu with buttons, an installable app with its own icon that also opens offline.
 
 ---
 

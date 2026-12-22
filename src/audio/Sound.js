@@ -21,7 +21,8 @@ export class Sound {
     this.listener = { x: 0, z: 0 };
     const start = () => this.#init();
     window.addEventListener('keydown', start, { once: true });
-    window.addEventListener('pointerdown', start, { once: true });
+    for (const type of ['pointerdown', 'pointerup', 'click']) window.addEventListener(type, start); // phones: sound may only start on finger-up
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.ctx?.suspend(); else this.ctx?.resume(); });
     const at = (name, vol = 1) => (d) => this.play(name, vol, d?.x, d?.z);
     bus.on('vehicle:crash', (d) => this.play('crash', Math.min(1, (d?.impact ?? 8) / 20), d?.body?.x, d?.body?.z));
     bus.on('vehicle:hit', at('crash', 0.6));
@@ -45,7 +46,7 @@ export class Sound {
   }
 
   #init() {
-    if (this.ctx) return;
+    if (this.ctx) { if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume(); return; }
     const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
     if (!AC) return;
     const c = (this.ctx = new AC());

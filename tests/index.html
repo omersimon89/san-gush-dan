@@ -45,6 +45,7 @@ import { phase15Tests } from './phase15Tests.js';
 import { phase16Tests } from './phase16Tests.js';
 import { phase17Tests } from './phase17Tests.js';
 import { phase18Tests } from './phase18Tests.js';
+import { phase19Tests } from './phase19Tests.js';
 
     const out = document.getElementById('out');
     let pass = 0, fail = 0;
@@ -326,6 +327,7 @@ phase15Tests(test, assert);
 phase16Tests(test, assert);
 phase17Tests(test, assert);
 phase18Tests(test, assert);
+phase19Tests(test, assert);
 
     await Promise.all(pending);
     document.getElementById('summary').innerHTML =

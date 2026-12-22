@@ -5,10 +5,12 @@ import { SHOPS_HE, JOBS_HE, HOUSES_HE, PLANES_HE, MONEY_HE, HELP3 } from './stri
 import { STREETS3, AREAS3, WORLD3, REGIONS3, TOASTS3, QUEUE_HE, TERMINAL_HE, MALL_HE } from './strings.roads.he.js';
 import { SHOP_SIGNS_HE, GRAPHICS_TOASTS_HE, GRAPHICS_HELP_HE } from './strings.graphics.he.js';
 import { STREETS4, AREAS4, WORLD4, REGIONS4 } from './strings.expansion.he.js';
+import { CONTROLS_HE } from './strings.controls.he.js';
 import { CABLE_HE, CABLE_WORLD, CABLE_AREAS, CABLE_REGIONS, CABLE_VEHICLE } from './strings.cable.he.js';
 
 export const HE = {
   title: 'סאן-גוש-דן',
+  controls: CONTROLS_HE,
   characters: {
     avi: { name: 'אבי "הכריש" בוזגלו', short: 'אבי', tagline: 'קבלן תמ"א 38 לשעבר' },
     daniel: { name: 'דניאל "די-ג\'יי" כהן', short: 'דניאל', tagline: 'שליח. והכלב שלו צ\'ופ.' },
@@ -24,7 +26,7 @@ export const HE = {
     kmh: 'קמ"ש',
     kombina: 'קומבינה',
     paused: 'הפסקה',
-    pausedHint: 'Esc או P כדי לחזור לבלגן · Delete פעמיים — משחק חדש',
+    pausedHint: 'Esc או P כדי לחזור לבלגן · חיצים ו-Enter לבחירה',
     mouseHint: 'לחצו על המסך כדי לסובב את המצלמה עם העכבר',
     loading: 'טוען את גוש דן… (תקוע באיילון)',
     loadError: 'לא הצלחנו לטעון את Three.js. צריך חיבור לאינטרנט בטעינה הראשונה.',

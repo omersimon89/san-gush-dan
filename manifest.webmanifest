@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "סאן-גוש-דן",
+  "short_name": "סאן-גוש-דן",
+  "description": "משחק עולם פתוח סאטירי בגוש דן: קומבינות, פקקים וכיסאות פלסטיק.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#9fd3f2",
+  "theme_color": "#123f7a",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/icons/screenshot-wide.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide" },
+    { "src": "assets/icons/screenshot-phone.jpg", "sizes": "1218x563", "type": "image/jpeg" }
+  ]
+}

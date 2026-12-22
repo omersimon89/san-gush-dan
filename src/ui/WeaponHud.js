@@ -13,7 +13,7 @@ export function weaponView(g) {
     show: !p.vehicle && !p.down,
     id, icon: s.icon, name: HE.weapons[id], ammo, empty: A.ready() === 'empty',
     owned: WEAPONS.order.map((w) => A.owned.has(w)),
-    aiming: !!g.input.locked || p.aimT > 0,
+    aiming: g.input.locked || g.input.mode === 'touch' || p.aimT > 0,
     cooling: A.cooldown > 0.15,
     at: crosshairAt(g),
   };

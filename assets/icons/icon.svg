@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The app icon: a white plastic chair on a Tel Aviv roof at sunset, the three towers behind it. Original art.
+       Everything important stays inside the middle 80% (maskable icons get cut to a circle). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123f7a"/><stop offset=".42" stop-color="#e4576a"/><stop offset=".72" stop-color="#ffb703"/></linearGradient>
+    <linearGradient id="t1" x1="0" x2="1"><stop offset="0" stop-color="#1d2f57"/><stop offset="1" stop-color="#0e1a36"/></linearGradient>
+    <linearGradient id="ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe6ee"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="232" r="118" fill="#ffe08a"/>
+  <circle cx="256" cy="232" r="146" fill="#ffe08a" opacity=".22"/>
+  <!-- low city -->
+  <path d="M0 330h44v-34h52v22h40v-46h36v60h168v-52h40v30h46v-26h48v18h38v210H0z" fill="#2a2450"/>
+  <!-- round, triangular, square tower -->
+  <g fill="url(#t1)">
+    <path d="M112 390V142a32 9 0 0 1 64 0v248z"/>
+    <path d="M336 390V150l66-26v266z"/>
+    <path d="M216 390V104l40-22 40 22v286z"/>
+  </g>
+  <g fill="#ffd166" opacity=".85">
+    <path d="M122 168h10v9h-10zM142 168h10v9h-10zM122 200h10v9h-10zM160 184h9v9h-9zM142 232h10v9h-10zM122 262h10v9h-10z"/>
+    <path d="M350 170h10v9h-10zM374 162h10v9h-10zM350 206h10v9h-10zM386 196h9v9h-9zM374 238h10v9h-10z"/>
+    <path d="M232 118h9v9h-9zM266 118h9v9h-9zM232 146h9v9h-9z"/>
+  </g>
+  <!-- roof -->
+  <path d="M0 412h512v100H0z" fill="#f3ead6"/><path d="M0 412h512v14H0z" fill="#cdbf9f"/>
+  <ellipse cx="258" cy="450" rx="122" ry="15" fill="#000" opacity=".22"/>
+  <!-- the chair -->
+  <g stroke="#1b2438" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" fill="url(#ch)">
+    <path d="M190 340l-16 104h22l20-98zM322 340l16 104h-22l-20-98z"/>
+    <path d="M178 176q78-34 156 0l-12 140H190z"/>
+    <path d="M150 264q-8-16 12-17h22l4 22-14 2 6 70h-20zM362 264q8-16-12-17h-22l-4 22 14 2-6 70h20z"/>
+    <path d="M168 318h176q12 0 10 12l-4 22q-94 18-188 0l-4-22q-2-12 10-12z"/>
+  </g>
+  <g fill="#1b2438"><rect x="212" y="196" width="13" height="100" rx="6.5"/><rect x="237" y="190" width="13" height="108" rx="6.5"/><rect x="262" y="190" width="13" height="108" rx="6.5"/><rect x="287" y="196" width="13" height="100" rx="6.5"/></g>
+</svg>

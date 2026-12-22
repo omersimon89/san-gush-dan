@@ -1,5 +1,6 @@
 // @ts-check
 import { SPEAKERS, MISSION_UI } from './strings.missions.he.js';
+import { hintText } from './controlHints.js';
 import { DIALOGUE } from '../data/missions.js';
 
 /**
@@ -32,7 +33,7 @@ export class Dialogue {
     this.lines = lines; this.i = 0; this.onDone = onDone;
     this.el.replaceChildren();
     const hint = document.createElement('div');
-    hint.className = 'chat-skip'; hint.textContent = MISSION_UI.skip;
+    hint.className = 'chat-skip'; hint.textContent = hintText(MISSION_UI.skip, /** @type {any} */ (document.getElementById('hud')?.dataset.mode ?? 'keys'));
     this.el.append(hint);
     this.el.hidden = false;
     this.#startLine();

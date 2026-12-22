@@ -1,0 +1,121 @@
+/* On-screen controls (#touch, built by ui/TouchControls.js) and the compact HUD for phones (#hud.compact, set by core/Controls.js). */
+:root {
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+}
+html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#game { touch-action: none; }
+
+#touch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; display: none; }
+#hud[data-mode="touch"] #touch { display: block; }
+#touch[data-ctx="menu"] { display: none !important; }
+
+.t-stick {
+  position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; pointer-events: none;
+  background: rgba(18, 22, 30, 0.3); border: 3px solid rgba(255, 255, 255, 0.55);
+}
+.t-stick i { position: absolute; inset: 33px; border-radius: 50%; background: rgba(255, 255, 255, 0.75); }
+.t-stick.run { border-color: var(--accent); }
+.t-stick.run i { background: var(--accent); }
+
+.t-btn {
+  --s: 60px;
+  position: absolute; width: var(--s); height: var(--s); padding: 0; border-radius: 50%; touch-action: none;
+  display: grid; place-items: center; font: 800 calc(var(--s) * 0.44)/1 var(--font); color: #fff;
+  background: rgba(18, 22, 30, 0.5); border: 2px solid rgba(255, 255, 255, 0.5);
+}
+.t-btn.on { background: rgba(255, 183, 3, 0.75); border-color: #fff; }
+.t-btn.off { display: none; }
+/* Around the right thumb */
+.t-btn[data-btn="fire"], .t-btn[data-btn="gas"] { --s: 82px; right: calc(22px + var(--sr)); bottom: calc(22px + var(--sb)); }
+.t-btn[data-btn="jump"] { right: calc(116px + var(--sr)); bottom: calc(14px + var(--sb)); }
+.t-btn[data-btn="brake"] { --s: 68px; right: calc(116px + var(--sr)); bottom: calc(14px + var(--sb)); }
+.t-btn[data-btn="ability"] { right: calc(106px + var(--sr)); bottom: calc(88px + var(--sb)); }
+.t-btn[data-btn="hand"] { right: calc(32px + var(--sr)); bottom: calc(114px + var(--sb)); }
+.t-btn[data-btn="interact"] { right: calc(32px + var(--sr)); bottom: calc(114px + var(--sb)); background: rgba(255, 183, 3, 0.55); }
+#touch:not([data-ctx="foot"]) .t-btn[data-btn="interact"] { right: calc(194px + var(--sr)); bottom: calc(14px + var(--sb)); --s: 52px; }
+.t-btn[data-btn="throw"] { --s: 52px; right: calc(184px + var(--sr)); bottom: calc(14px + var(--sb)); }
+.t-btn[data-btn="tow"] { --s: 46px; right: calc(176px + var(--sr)); bottom: calc(84px + var(--sb)); }
+.t-btn[data-btn="pause"] { --s: 44px; top: calc(8px + var(--st)); right: calc(204px + var(--sr)); font-size: 18px; }
+
+/* HUD pieces that are buttons on a touch screen */
+#hud[data-mode="touch"] :is(.prompt, .crew, .minimap, .kombina, .weapon-panel, .chat, .help:not(.hidden)) { pointer-events: auto; touch-action: manipulation; }
+
+/* --- Compact HUD --- */
+.compact .char-panel { top: calc(8px + var(--st)); right: calc(8px + var(--sr)); min-width: 0; width: 186px; padding: 5px 8px; gap: 8px; border-radius: 12px; }
+.compact .portrait { width: 34px; height: 34px; font-size: 20px; }
+.compact .char-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 122px; }
+.compact .char-tagline { display: none; }
+.compact .money { font-size: 12px; margin-top: 2px; }
+.compact .bar { height: 7px; }
+.compact .crew { top: calc(74px + var(--st)); right: calc(8px + var(--sr)); gap: 5px; }
+.compact .crew .member { width: 40px; padding: 2px 4px 4px; }
+.compact .crew .member .face { font-size: 18px; }
+
+.compact .minimap:not(.big) { top: calc(8px + var(--st)); left: calc(8px + var(--sl)); bottom: auto; border-width: 2px; }
+.compact .wanted { top: calc(8px + var(--st)); left: calc(124px + var(--sl)); font-size: 19px; gap: 1px; }
+.compact .event-panel { top: calc(36px + var(--st)); left: calc(124px + var(--sl)); min-width: 130px; padding: 4px 8px; }
+.compact .event-panel .ev-head { font-size: 12px; }
+.compact .event-panel .ev-label { font-size: 11px; margin: 2px 0; }
+.compact .location { top: calc(8px + var(--st)); font-size: 13px; padding: 3px 12px; white-space: nowrap; }
+.compact .toasts { top: calc(40px + var(--st)); width: min(330px, 46vw); }
+.compact .toast { font-size: 13px; padding: 5px 10px; }
+
+.compact .objective { top: calc(122px + var(--st)); left: calc(8px + var(--sl)); right: auto; max-width: 210px; padding: 5px 9px; }
+.compact .objective .obj-title, .compact .objective .obj-extra { font-size: 11px; }
+.compact .objective .obj-text { font-size: 13px; }
+.compact .chat { top: calc(62px + var(--st)); left: calc(124px + var(--sl)); right: auto; width: 230px; padding: 6px; gap: 4px; z-index: 2; }
+.compact .chat-msg:nth-last-child(n + 3) { display: none; }
+.compact .chat-text { font-size: 13px; }
+.compact .chat-avatar { font-size: 17px; }
+
+.compact .weapon-panel { top: calc(130px + var(--st)); right: calc(8px + var(--sr)); bottom: auto; min-width: 0; padding: 3px 9px; }
+.compact .weapon-main { font-size: 13px; gap: 5px; }
+.compact .weapon-icon { font-size: 18px; }
+.compact .weapon-ammo { font-size: 14px; }
+.compact .weapon-strip { display: none; }
+.compact .speedo { top: calc(130px + var(--st)); right: calc(8px + var(--sr)); bottom: auto; min-width: 100px; padding: 3px 10px; }
+.compact .speedo .kmh { font-size: 11px; margin-bottom: 2px; }
+.compact .speedo .kmh bdi { font-size: 22px; }
+.compact .flight { font-size: 11px; }
+
+.compact .bottom { bottom: calc(8px + var(--sb)); gap: 5px; }
+.compact .prompt { font-size: 14px; padding: 8px 14px; }
+.compact .ability { padding: 2px 8px; font-size: 11px; gap: 6px; }
+#hud.compact[data-mode="touch"] .ability-key { display: none; }
+.compact .ability .bar { width: 60px; }
+.compact .kombina { padding: 4px 10px; gap: 6px; font-size: 12px; }
+.compact .kombina .bar { width: 70px; }
+.compact .kombina-tier { font-size: 11px; }
+
+.compact .help { top: 50%; right: 50%; transform: translate(50%, -50%); width: min(480px, 92vw); max-height: 92%; overflow-y: auto; touch-action: pan-y; background: rgba(14, 18, 26, 0.92); font-size: 13px; z-index: 6; }
+.compact .help.hidden { transform: translate(50%, -46%); }
+.compact .shop { padding: 10px 12px; }
+.compact .shop h2 { font-size: 18px; margin: 0; }
+.compact .shop ol { margin-top: 8px; }
+.compact .pause h1 { font-size: 26px; }
+.compact .pause p { font-size: 13px; margin: 8px 0 0; }
+.compact .pause-menu { grid-template-columns: 1fr 1fr; width: min(560px, 92vw); margin-top: 10px; }
+.compact .pause-menu button { font-size: 15px; }
+.compact .banner h1 { font-size: 46px; }
+.compact .banner p { font-size: 15px; }
+.compact .typing { font-size: 16px; }
+.compact .debug { font-size: 9px; top: 120px; }
+
+/* Upright phone: ask to turn it (a tap plays on anyway, with the panels stacked) */
+#rotate { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  #hud[data-mode="touch"] #rotate {
+    position: absolute; inset: 0; z-index: 9; pointer-events: auto; display: grid; place-content: center; text-align: center; padding: 20px;
+    background: rgba(18, 63, 122, 0.94);
+  }
+  .compact .location { top: calc(120px + var(--st)); }
+  .compact .toasts { top: calc(200px + var(--st)); width: 84vw; }
+  .compact .wanted { left: calc(8px + var(--sl)); top: calc(116px + var(--st)); font-size: 15px; }
+  .compact .event-panel { left: calc(8px + var(--sl)); top: calc(140px + var(--st)); }
+  .compact .objective { top: calc(210px + var(--st)); }
+  .compact .chat { left: 50%; transform: translateX(-50%); top: calc(250px + var(--st)); width: 300px; }
+  .compact .bottom { bottom: calc(200px + var(--sb)); }
+  .t-btn[data-btn="pause"] { right: calc(140px + var(--sr)); top: calc(72px + var(--st)); }
+  .compact .pause-menu { grid-template-columns: 1fr; }
+}

@@ -36,11 +36,12 @@ export class Weapons {
     const g = this.game, I = g.input, A = this.arsenal, p = g.crew.active;
     A.update(dt);
     for (const pl of g.crew.players) pl.holdWeapon?.(pl === p && !pl.vehicle && A.current !== 'fists' ? A.current : null);
-    if (I.isDown('fire') && !p.vehicle) p.aimT = Math.max(p.aimT, 0.25);
+    if ((I.isDown('fire') || I.isDown('aim')) && !p.vehicle) p.aimT = Math.max(p.aimT, 0.25);
     p.aimPitch = this.aim(p).dir.y;
     this.toastCd -= dt;
     if (control) {
-      if (I.wasPressed('nextWeapon')) this.#switched(A.cycle(I.isDown('sprint') ? -1 : 1));
+      if (I.wasPressed('nextWeapon')) this.#switched(A.cycle(I.mode === 'keys' && I.isDown('sprint') ? -1 : 1));
+      if (I.wasPressed('prevWeapon')) this.#switched(A.cycle(-1));
       SLOTS.forEach((k, i) => { if (I.wasPressed(k)) { const id = A.select(i); if (id) this.#switched(id); } });
       if (fPressedFree) this.fHeld = true;
       if (!I.isDown('interact')) this.fHeld = false;

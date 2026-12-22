@@ -94,6 +94,7 @@ html, body {
 .shop {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 92vw);
   background: rgba(14, 18, 26, 0.92); border: 2px solid var(--kombina); border-radius: 16px; padding: 16px 20px;
+  max-height: 94%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
   pointer-events: auto;
 }
 .shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -112,6 +113,10 @@ html, body {
 .shop-item.points .shop-status { color: #ff9f9f; }
 .shop-item.tier { opacity: 0.5; }
 .shop-item.owned .shop-status { color: #8bd450; }
+/* The line the arrow keys / a controller stand on */
+.shop-item { cursor: pointer; border: 2px solid transparent; }
+.shop-item.sel, .pause-menu button.sel { border-color: var(--accent); }
+.shop-close { font: inherit; font-weight: 900; color: var(--text); background: rgba(255, 255, 255, 0.12); border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
 .shop p { margin: 10px 0 0; font-size: 13px; opacity: 0.75; text-align: center; }
 
 /* Top-center: location */
@@ -270,7 +275,12 @@ html, body {
 
 .pause {
   position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
-  background: rgba(10, 12, 18, 0.55); backdrop-filter: blur(3px);
+  background: rgba(10, 12, 18, 0.55); backdrop-filter: blur(3px); pointer-events: auto;
+}
+.pause-menu { display: grid; gap: 8px; margin: 18px auto 0; width: min(340px, 86vw); }
+.pause-menu button {
+  font: inherit; font-size: 18px; font-weight: 700; color: var(--text); text-shadow: none; cursor: pointer;
+  background: rgba(18, 22, 30, 0.85); border: 2px solid var(--panel-border); border-radius: 12px; padding: 10px 14px;
 }
 .pause h1 { font-size: 64px; margin: 0; }
 .pause p { font-size: 18px; opacity: 0.85; }

@@ -2,9 +2,19 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123f7a">
+  <meta name="description" content="סאן-גוש-דן: משחק עולם פתוח סאטירי בגוש דן, בדפדפן">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="סאן-גוש-דן">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <title>סאן-גוש-דן</title>
   <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/touch.css">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
   </script>
@@ -64,7 +74,7 @@
         <div class="bar"><div class="fill" id="ability-fill"></div></div>
         <bdi class="ability-extra" id="ability-extra"></bdi>
       </div>
-      <div class="kombina">
+      <div class="kombina" id="kombina">
         <span class="kombina-pop" id="kombina-pop"></span>
         <span class="kombina-label" id="kombina-label"></span>
         <div class="bar"><div class="fill" id="kombina-fill"></div></div>
@@ -90,6 +100,7 @@
 
     <section class="pause" id="pause" hidden>
       <h1 id="pause-title"></h1>
+      <nav class="pause-menu" id="pause-menu"></nav>
       <p id="pause-hint"></p>
     </section>
 

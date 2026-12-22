@@ -1,6 +1,8 @@
 // @ts-check
 import { EventBus } from './EventBus.js';
 import { Input } from './Input.js';
+import { Controls } from './Controls.js';
+import { handleMenus } from './menus.js';
 import { lerp, clamp, keepPrev, drawPose } from './math.js';
 import { wireGameEvents } from './gameEvents.js';
 import { Renderer } from '../render/Renderer.js';
@@ -27,6 +29,7 @@ import { Traffic } from '../systems/Traffic.js';
 import { Pedestrians } from '../systems/Pedestrians.js';
 import { Police } from '../systems/Police.js';
 import { Shop } from '../ui/Shop.js';
+import { PauseMenu } from '../ui/PauseMenu.js';
 import { Minimap } from '../ui/Minimap.js';
 import { WorldEvents } from '../systems/WorldEvents.js';
 import { Hazards } from '../systems/Hazards.js';
@@ -45,7 +48,6 @@ import { buildViewModel } from '../ui/viewModel.js';
 import { HE } from '../ui/strings.he.js';
 
 const STEP = 1 / 60;
-const BUY_KEYS = /** @type {const} */ (['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8', 'buy9']);
 
 /** Owns the world, entities and systems, and runs the fixed-timestep loop. */
 export class Game {
@@ -108,11 +110,14 @@ export class Game {
     wireGameEvents(this);
     this.loaded = this.save.load();
     this.newGameArmed = false;
+    this.pauseMenu = new PauseMenu(this);
+    this.shop.onPick = (i) => { const msg = this.shop.buy(i); if (msg) this.hud.toast(msg); };
+    this.controls = new Controls(this); // controller + touch
     this.frame = this.frame.bind(this);
   }
 
   start() {
-    this.hud.toast(this.loaded ? HE.toasts.welcomeBack : HE.toasts.welcome, 6000);
+    this.hud.toast(this.loaded ? HE.toasts.welcomeBack : this.input.mode === 'touch' ? HE.controls.welcome.touch : HE.toasts.welcome, 6000);
     this.last = performance.now();
     requestAnimationFrame(this.frame);
   }
@@ -125,16 +130,8 @@ export class Game {
     this.last = now;
     if (dt > 0) this.fps = lerp(this.fps, 1 / dt, 0.05);
     const input = this.input;
-    if (this.shop.open) {
-      // Menus (K shop, stores, job boards) pause the game. 1–9 picks, K / Esc / F closes.
-      BUY_KEYS.forEach((k, i) => { if (this.shop.open && input.wasPressed(k)) { const msg = this.shop.buy(i); if (msg) this.hud.toast(msg); } });
-      if (input.wasPressed('shop') || input.wasPressed('pause') || input.wasPressed('interact')) this.shop.setOpen(false);
-      input.endStep();
-    } else {
-      if (input.wasPressed('pause')) { this.paused = !this.paused; this.newGameArmed = false; this.hud.setPaused(this.paused); input.consume('pause'); }
-      if (this.paused && input.wasPressed('newGame')) this.#newGame();
-      if (input.wasPressed('shop') && !this.paused) { this.shop.setOpen(true); input.endStep(); }
-    }
+    this.controls.update(dt);
+    handleMenus(this);
     if (input.wasPressed('debug')) { this.debug = !this.debug; this.colliderDebug.visible = this.debug; input.consume('debug'); }
     const frozen = this.paused || this.shop.open;
     if (!frozen) {
@@ -188,7 +185,7 @@ export class Game {
         else if (p.vehicle?.plane && !p.vehicle.body.onGround) this.hud.toast(HE.planes.noSwitch);
         else if (p.vehicle?.cable) this.hud.toast(HE.cableCar.noExit[0]);
         else crew.requestSwitch();
-      } else if (input.wasPressed('interact')) fFree = !interact(this) && !p.vehicle;
+      } else if (input.wasPressed('interact')) fFree = !interact(this) && !p.vehicle && input.mode === 'keys'; // pads and touch have a fire button
       else if (input.wasPressed('reset')) this.encounters.tow();
       else if (input.wasPressed('ability')) this.abilities.get(p.id)?.trigger(abilityContext(this, p));
     }
@@ -283,9 +280,18 @@ export class Game {
     this.sound.update({ x: src.x, z: src.z, vehicle: v ? { id: v.spec.id, speed: v.body.forwardSpeed } : null, siren, rain: this.events.mood.rain, paused: dt === 0 });
   }
 
-  /** Pause menu: Delete twice wipes the save and starts over. */
-  #newGame() {
-    if (!this.newGameArmed) { this.newGameArmed = true; this.hud.toast(HE.toasts.newGameConfirm, 4000); return; }
+  /** @param {boolean} on */
+  setPaused(on) {
+    this.paused = on; this.newGameArmed = false;
+    this.hud.setPaused(on);
+    if (!on) return;
+    document.exitPointerLock?.(); // the menu needs the mouse
+    this.pauseMenu.open();
+  }
+
+  /** Pause menu: twice (or Delete twice) wipes the save and starts over. */
+  newGame() {
+    if (!this.newGameArmed) { this.newGameArmed = true; if (this.input.mode === 'keys') this.hud.toast(HE.toasts.newGameConfirm, 4000); return; }
     this.save.wipe();
     this.save.write = () => {}; // don't write the old state back on the way out
     location.reload();
